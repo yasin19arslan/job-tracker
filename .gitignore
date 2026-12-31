@@ -13,3 +13,6 @@
 # Video dosyaları (tanıtım videosu vb.); Git geçmişini şişirmesin
 *.mp4
 *.mov
+
+# Claude Code proje talimatları (yalnızca yerelde)
+CLAUDE.md
