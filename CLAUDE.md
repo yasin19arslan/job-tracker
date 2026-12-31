@@ -41,7 +41,7 @@ ai-service/   FastAPI servisi (3. aşamada oluşturulacak)
 
 ## Yol haritası
 
-- [ ] 1. Kurulum, giriş sistemi, başvuru ekleme/listeleme/düzenleme/silme
+- [x] 1. Kurulum, giriş sistemi, başvuru ekleme/listeleme/düzenleme/silme
 - [ ] 2. Kanban panosu (sürükle-bırak), ardından ilk canlıya alma
 - [ ] 3. AI ile ilan ve CV analizi
 - [ ] 4. İstatistikler ve hatırlatmalar
