@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { ApplicationStatus } from "@/generated/prisma/enums";
+import { createEmptyColumns, type KanbanColumns } from "@/lib/kanban";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
@@ -24,6 +26,36 @@ export async function getMyApplications() {
     },
   });
 }
+
+// Kanban panosu için başvuruları durumlarına göre sütunlara ayırır.
+// Her sütun kendi içinde sortOrder'a göre (eşitse eklenme sırasına göre) sıralıdır.
+export async function getMyBoard(): Promise<KanbanColumns<BoardCard>> {
+  const user = await requireUser();
+
+  const cards = await prisma.application.findMany({
+    where: { userId: user.id },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      company: true,
+      jobTitle: true,
+      status: true,
+      appliedAt: true,
+    },
+  });
+
+  const columns = createEmptyColumns<BoardCard>();
+  for (const card of cards) columns[card.status].push(card);
+  return columns;
+}
+
+export type BoardCard = {
+  id: string;
+  company: string;
+  jobTitle: string;
+  status: ApplicationStatus;
+  appliedAt: Date | null;
+};
 
 export type ApplicationListItem = Awaited<ReturnType<typeof getMyApplications>>[number];
 

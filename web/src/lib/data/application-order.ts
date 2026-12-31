@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { ApplicationStatus, Prisma } from "@/generated/prisma/client";
-import { moveCard, type KanbanCard, type KanbanColumns } from "@/lib/kanban";
+import { createEmptyColumns, moveCard } from "@/lib/kanban";
 
 // Kanban sütunlarındaki sıralama (sortOrder) ile ilgili yardımcılar.
 // Her sütunda kartlar 0, 1, 2... diye numaralanır; küçük sayı üstte görünür.
@@ -43,7 +43,7 @@ export async function moveApplicationInTransaction(
     select: { id: true, status: true },
   });
 
-  const columns = emptyColumns<{ id: string; status: ApplicationStatus }>();
+  const columns = createEmptyColumns<{ id: string; status: ApplicationStatus }>();
   for (const row of rows) columns[row.status].push(row);
 
   const moved = moveCard(columns, input.id, input.toStatus, input.toIndex);
@@ -58,8 +58,4 @@ export async function moveApplicationInTransaction(
     }
   }
   return true;
-}
-
-function emptyColumns<T extends KanbanCard>(): KanbanColumns<T> {
-  return { SAVED: [], APPLIED: [], INTERVIEW: [], OFFER: [], REJECTED: [] };
 }

@@ -40,3 +40,8 @@ export function moveCard<T extends KanbanCard>(
 
   return next;
 }
+
+// Beş durumun her biri için boş bir sütun oluşturur.
+export function createEmptyColumns<T extends KanbanCard>(): KanbanColumns<T> {
+  return { SAVED: [], APPLIED: [], INTERVIEW: [], OFFER: [], REJECTED: [] };
+}
