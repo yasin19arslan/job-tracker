@@ -1,0 +1,17 @@
+import { getSessionCookie } from "better-auth/cookies";
+import { NextResponse, type NextRequest } from "next/server";
+
+// Hızlı (iyimser) kontrol: sadece oturum çerezinin VAR olup olmadığına bakar,
+// veritabanına gitmez. Çerez yoksa korumalı sayfalardan giriş sayfasına yönlendirir.
+// Asıl güvenli kontrol sayfaların içinde requireUser() ile yapılır.
+export function proxy(request: NextRequest) {
+  const sessionCookie = getSessionCookie(request);
+  if (!sessionCookie) {
+    return NextResponse.redirect(new URL("/sign-in", request.url));
+  }
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/applications/:path*"],
+};
