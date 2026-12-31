@@ -9,3 +9,7 @@
 # Editör
 .vscode/*
 !.vscode/extensions.json
+
+# Video dosyaları (tanıtım videosu vb.); Git geçmişini şişirmesin
+*.mp4
+*.mov
