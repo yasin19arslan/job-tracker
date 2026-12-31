@@ -3,12 +3,17 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getNextSortOrder } from "@/lib/data/application-order";
+import {
+  getNextSortOrder,
+  moveApplicationInTransaction,
+} from "@/lib/data/application-order";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import {
   applicationSchema,
+  moveApplicationSchema,
   type ApplicationField,
+  type MoveApplicationInput,
 } from "@/lib/validations/application";
 
 // Formlara geri döndürdüğümüz durum: genel hata, alan bazlı hatalar
@@ -129,4 +134,33 @@ export async function deleteApplicationAction(id: string): Promise<void> {
   });
 
   redirect("/applications");
+}
+
+export type MoveApplicationResult = { ok: true } | { ok: false; error: string };
+
+// Kanban panosunda bir kartı sürükleyip bırakınca çağrılır.
+// Form değil doğrudan tarayıcıdan çağrıldığı için yönlendirme yapmaz, sonuç döndürür.
+export async function moveApplicationAction(
+  input: MoveApplicationInput,
+): Promise<MoveApplicationResult> {
+  const user = await requireUser();
+
+  const parsed = moveApplicationSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Geçersiz taşıma isteği." };
+  }
+
+  try {
+    const found = await prisma.$transaction((tx) =>
+      moveApplicationInTransaction(tx, user.id, parsed.data),
+    );
+    if (!found) {
+      return { ok: false, error: "Başvuru bulunamadı veya silinmiş olabilir." };
+    }
+  } catch (error) {
+    console.error("Başvuru taşınamadı:", error);
+    return { ok: false, error: "Başvuru taşınamadı. Lütfen tekrar deneyin." };
+  }
+
+  return { ok: true };
 }

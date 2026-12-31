@@ -57,3 +57,13 @@ export const applicationSchema = z.object({
 
 // Formdaki alan adları (hata mesajları ve geri doldurma için).
 export type ApplicationField = keyof z.input<typeof applicationSchema>;
+
+// Kanban panosunda bir kartı taşıma isteği.
+export const moveApplicationSchema = z.object({
+  id: z.string().min(1).max(100),
+  toStatus: z.enum(ApplicationStatus),
+  // Hedef sütundaki sıra (0 = en üst). Sütun boyundan büyükse en alta yerleşir.
+  toIndex: z.number().int().min(0).max(10000),
+});
+
+export type MoveApplicationInput = z.input<typeof moveApplicationSchema>;
