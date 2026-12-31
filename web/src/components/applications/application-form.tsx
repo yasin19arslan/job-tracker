@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { StatusHelp } from "@/components/applications/status-help";
 import { FormError } from "@/components/ui/form-error";
 import { FormField } from "@/components/ui/form-field";
 import { SelectField } from "@/components/ui/select-field";
@@ -94,6 +95,8 @@ export function ApplicationForm({
           errors={errors.appliedAt}
         />
       </div>
+
+      <StatusHelp />
 
       <TextareaField
         label="İlan metni"
