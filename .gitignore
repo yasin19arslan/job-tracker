@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Gizli ortam değişkenleri (örnek dosya hariç)
+.env
+.env.*
+!.env.example
+
+# Editör
+.vscode/*
+!.vscode/extensions.json
