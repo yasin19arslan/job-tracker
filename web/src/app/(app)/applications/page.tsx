@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { requireUser } from "@/lib/session";
+import { ApplicationList } from "@/components/applications/application-list";
+import { getMyApplications } from "@/lib/data/applications";
 
 export const metadata: Metadata = { title: "Başvurularım" };
 
 export default function ApplicationsPage() {
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
+      <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Başvurularım</h1>
         <Link
           href="/applications/new"
@@ -18,23 +19,16 @@ export default function ApplicationsPage() {
           Yeni başvuru
         </Link>
       </div>
-      <Suspense
-        fallback={<p className="mt-2 text-zinc-500">Yükleniyor...</p>}
-      >
+      <Suspense fallback={<p className="text-zinc-500">Yükleniyor...</p>}>
         <ApplicationsContent />
       </Suspense>
     </>
   );
 }
 
-// Oturumu güvenli şekilde (veritabanından) doğrular. Giriş yoksa
-// requireUser() kullanıcıyı giriş sayfasına yönlendirir.
+// getMyApplications oturumu veritabanından doğrular ve sadece bu kullanıcının
+// kayıtlarını getirir. Giriş yoksa kullanıcıyı giriş sayfasına yönlendirir.
 async function ApplicationsContent() {
-  const user = await requireUser();
-
-  return (
-    <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-      Hoş geldin, {user.name}. Başvuru listesi yakında burada olacak.
-    </p>
-  );
+  const applications = await getMyApplications();
+  return <ApplicationList applications={applications} />;
 }
