@@ -28,3 +28,8 @@ export const signInSchema = z.object({
   email: emailField,
   password: z.string().min(1, "Şifre gerekli."),
 });
+
+export const verificationCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "E-postana gelen 6 haneli kodu gir.");

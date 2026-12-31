@@ -11,6 +11,7 @@ import { FormField } from "@/components/ui/form-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { authClient } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
+import { setPendingVerificationEmail } from "@/lib/pending-verification";
 import { signUpSchema } from "@/lib/validations/auth";
 
 export function SignUpForm() {
@@ -38,8 +39,9 @@ export function SignUpForm() {
       return { error: getAuthErrorMessage(error), values };
     }
 
-    router.replace("/applications");
-    router.refresh();
+    // Kayıt oturum açmaz; e-postaya gönderilen kodla doğrulama sayfasına geçilir.
+    setPendingVerificationEmail(parsed.data.email);
+    router.push("/verify-email");
     return {};
   }
 

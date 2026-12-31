@@ -11,6 +11,7 @@ import { FormField } from "@/components/ui/form-field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { authClient } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
+import { setPendingVerificationEmail } from "@/lib/pending-verification";
 import { signInSchema } from "@/lib/validations/auth";
 
 export function SignInForm() {
@@ -31,6 +32,13 @@ export function SignInForm() {
 
     const { error } = await authClient.signIn.email(parsed.data);
     if (error) {
+      // Şifre doğru ama e-posta doğrulanmamış: sunucu yeni kod gönderdi,
+      // kullanıcıyı kodu gireceği sayfaya yönlendir.
+      if (error.code === "EMAIL_NOT_VERIFIED") {
+        setPendingVerificationEmail(parsed.data.email);
+        router.push("/verify-email");
+        return {};
+      }
       return { error: getAuthErrorMessage(error), values };
     }
 

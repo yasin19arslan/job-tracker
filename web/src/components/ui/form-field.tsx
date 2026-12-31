@@ -6,6 +6,8 @@ type FormFieldProps = {
   name: string;
   type?: "text" | "email" | "password" | "url" | "date";
   autoComplete?: string;
+  inputMode?: "text" | "numeric" | "email" | "url";
+  maxLength?: number;
   placeholder?: string;
   defaultValue?: string;
   required?: boolean;
@@ -19,6 +21,8 @@ export function FormField({
   name,
   type = "text",
   autoComplete,
+  inputMode,
+  maxLength,
   placeholder,
   defaultValue,
   required,
@@ -32,6 +36,8 @@ export function FormField({
         name={name}
         type={type}
         autoComplete={autoComplete}
+        inputMode={inputMode}
+        maxLength={maxLength}
         placeholder={placeholder}
         defaultValue={defaultValue}
         {...fieldAria(name, errors, hint)}
