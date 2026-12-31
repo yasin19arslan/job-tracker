@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { getNextSortOrder } from "@/lib/data/application-order";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import {
@@ -51,12 +52,17 @@ export async function createApplicationAction(
   }
 
   try {
-    await prisma.application.create({
-      data: {
-        ...parsed.data,
-        // userId asla formdan alınmaz, her zaman oturumdaki kullanıcıdır.
-        userId: user.id,
-      },
+    await prisma.$transaction(async (tx) => {
+      // Yeni başvuru kendi sütununun en altına eklenir.
+      const sortOrder = await getNextSortOrder(tx, user.id, parsed.data.status);
+      await tx.application.create({
+        data: {
+          ...parsed.data,
+          sortOrder,
+          // userId asla formdan alınmaz, her zaman oturumdaki kullanıcıdır.
+          userId: user.id,
+        },
+      });
     });
   } catch (error) {
     console.error("Başvuru oluşturulamadı:", error);
@@ -82,12 +88,26 @@ export async function updateApplicationAction(
 
   let updatedCount: number;
   try {
-    // Sadece id değil userId de koşulda: başkasının kaydıysa hiçbir satır güncellenmez.
-    const result = await prisma.application.updateMany({
-      where: { id, userId: user.id },
-      data: parsed.data,
+    updatedCount = await prisma.$transaction(async (tx) => {
+      // Sadece id değil userId de koşulda: başkasının kaydıysa hiçbir şey bulunmaz.
+      const current = await tx.application.findFirst({
+        where: { id, userId: user.id },
+        select: { status: true },
+      });
+      if (!current) return 0;
+
+      // Durum değiştiyse kart yeni sütununun en altına taşınır; değişmediyse sırası korunur.
+      const sortOrder =
+        current.status === parsed.data.status
+          ? undefined
+          : await getNextSortOrder(tx, user.id, parsed.data.status);
+
+      const result = await tx.application.updateMany({
+        where: { id, userId: user.id },
+        data: { ...parsed.data, sortOrder },
+      });
+      return result.count;
     });
-    updatedCount = result.count;
   } catch (error) {
     console.error("Başvuru güncellenemedi:", error);
     return { error: "Başvuru güncellenemedi. Lütfen tekrar deneyin.", values };
