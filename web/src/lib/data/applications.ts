@@ -26,3 +26,23 @@ export async function getMyApplications() {
 }
 
 export type ApplicationListItem = Awaited<ReturnType<typeof getMyApplications>>[number];
+
+// Tek bir başvuruyu getirir. Kayıt yoksa VEYA başka bir kullanıcıya aitse null döner;
+// iki durum dışarıya aynı görünür, böylece başkasının kayıtlarının varlığı da sızmaz.
+export async function getMyApplication(id: string) {
+  const user = await requireUser();
+
+  return prisma.application.findFirst({
+    where: { id, userId: user.id },
+    select: {
+      id: true,
+      company: true,
+      jobTitle: true,
+      jobUrl: true,
+      jobDescription: true,
+      status: true,
+      notes: true,
+      appliedAt: true,
+    },
+  });
+}

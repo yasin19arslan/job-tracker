@@ -65,3 +65,48 @@ export async function createApplicationAction(
 
   redirect("/applications");
 }
+
+// id, sayfada `.bind(null, id)` ile bağlanır; formdan gelen veriye karışmaz.
+export async function updateApplicationAction(
+  id: string,
+  _prevState: ApplicationFormState,
+  formData: FormData,
+): Promise<ApplicationFormState> {
+  const user = await requireUser();
+
+  const values = readForm(formData);
+  const parsed = applicationSchema.safeParse(values);
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  }
+
+  let updatedCount: number;
+  try {
+    // Sadece id değil userId de koşulda: başkasının kaydıysa hiçbir satır güncellenmez.
+    const result = await prisma.application.updateMany({
+      where: { id, userId: user.id },
+      data: parsed.data,
+    });
+    updatedCount = result.count;
+  } catch (error) {
+    console.error("Başvuru güncellenemedi:", error);
+    return { error: "Başvuru güncellenemedi. Lütfen tekrar deneyin.", values };
+  }
+
+  if (updatedCount === 0) {
+    return { error: "Başvuru bulunamadı veya silinmiş olabilir.", values };
+  }
+
+  redirect("/applications");
+}
+
+export async function deleteApplicationAction(id: string): Promise<void> {
+  const user = await requireUser();
+
+  // deleteMany + userId koşulu: kayıt başkasınınsa hiçbir şey silinmez.
+  await prisma.application.deleteMany({
+    where: { id, userId: user.id },
+  });
+
+  redirect("/applications");
+}

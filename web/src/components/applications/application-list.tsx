@@ -18,6 +18,9 @@ export function ApplicationList({ applications }: { applications: ApplicationLis
             <th scope="col" className="px-4 py-3 font-medium">Pozisyon</th>
             <th scope="col" className="px-4 py-3 font-medium">Durum</th>
             <th scope="col" className="px-4 py-3 font-medium">Başvuru tarihi</th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              <span className="sr-only">İşlemler</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -44,6 +47,15 @@ export function ApplicationList({ applications }: { applications: ApplicationLis
               </td>
               <td className="whitespace-nowrap px-4 py-3 text-zinc-600 dark:text-zinc-400">
                 {application.appliedAt ? formatDate(application.appliedAt) : "—"}
+              </td>
+              <td className="px-4 py-3 text-right">
+                <Link
+                  href={`/applications/${application.id}/edit`}
+                  className="text-sm font-medium underline decoration-zinc-300 underline-offset-2 hover:decoration-current dark:decoration-zinc-600"
+                >
+                  Düzenle
+                  <span className="sr-only">: {application.company}</span>
+                </Link>
               </td>
             </tr>
           ))}
