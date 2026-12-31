@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -162,5 +163,8 @@ export async function moveApplicationAction(
     return { ok: false, error: "Başvuru taşınamadı. Lütfen tekrar deneyin." };
   }
 
+  // Pano ve liste sayfalarını güncel veriyle yeniden oluştur; tarayıcıdaki
+  // önceden yüklenmiş eski sayfaları da temizler.
+  revalidatePath("/applications", "layout");
   return { ok: true };
 }
