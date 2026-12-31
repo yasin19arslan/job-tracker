@@ -55,7 +55,5 @@ export const applicationSchema = z.object({
   notes: optionalText(5000, "Notlar en fazla 5.000 karakter olabilir."),
 });
 
-export type ApplicationInput = z.infer<typeof applicationSchema>;
-
 // Formdaki alan adları (hata mesajları ve geri doldurma için).
 export type ApplicationField = keyof z.input<typeof applicationSchema>;

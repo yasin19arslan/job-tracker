@@ -1,8 +1,23 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 
 import { prisma } from "@/lib/prisma";
+import { nameSchema } from "@/lib/validations/auth";
+
+// İsmi sunucuda doğrular. Hook içinde çalıştığı için kayıt formu, doğrudan API
+// isteği veya /update-user gibi hangi yoldan gelirse gelsin atlanamaz.
+function validateName(name: unknown): string {
+  const parsed = nameSchema.safeParse(name);
+  if (!parsed.success) {
+    throw new APIError("BAD_REQUEST", {
+      code: "INVALID_NAME",
+      message: parsed.error.issues[0]?.message ?? "Geçersiz ad.",
+    });
+  }
+  return parsed.data;
+}
 
 // Sunucu tarafı kimlik doğrulama ayarları.
 // Gizli anahtar (BETTER_AUTH_SECRET) ve adres (BETTER_AUTH_URL) .env'den otomatik okunur.
@@ -13,8 +28,39 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    maxPasswordLength: 128,
   },
-  // nextCookies, Server Action içinden yapılan giriş/çıkışta çerezlerin
-  // (cookie) tarayıcıya yazılmasını sağlar. Her zaman listenin sonunda olmalı.
+  // Kaba kuvvet (brute force) saldırılarına karşı istek sınırlaması.
+  // Sadece /api/auth/* üzerinden gelen isteklere uygulanır; bu yüzden formlar
+  // authClient ile bu adresleri kullanır.
+  rateLimit: {
+    // Varsayılan olarak sadece production'da açık; geliştirmede de aynı
+    // davranışı görmek için her zaman açıyoruz.
+    enabled: true,
+    // Sayaçlar veritabanında tutulur. Hafızada tutulsaydı sunucusuz (serverless)
+    // ortamda her istek farklı bir sunucuya düşebileceği için işe yaramazdı.
+    storage: "database",
+    customRules: {
+      // Aynı IP'den dakikada en fazla 5 giriş denemesi
+      "/sign-in/email": { window: 60, max: 5 },
+      // Aynı IP'den saatte en fazla 10 kayıt
+      "/sign-up/email": { window: 60 * 60, max: 10 },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => ({ data: { ...user, name: validateName(user.name) } }),
+      },
+      update: {
+        before: async (user) => {
+          if (user.name === undefined) return;
+          return { data: { ...user, name: validateName(user.name) } };
+        },
+      },
+    },
+  },
+  // nextCookies, Server Action içinden yapılan işlemlerde (ör. çıkış) çerezlerin
+  // tarayıcıya yazılmasını sağlar. Her zaman listenin sonunda olmalı.
   plugins: [nextCookies()],
 });

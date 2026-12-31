@@ -1,19 +1,49 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState } from "react";
+import { z } from "zod";
 
+import { getString, type AuthFormState } from "@/components/auth/auth-form-state";
 import { FormError } from "@/components/ui/form-error";
 import { FormField } from "@/components/ui/form-field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { signUpAction, type AuthFormState } from "@/lib/actions/auth";
-
-const initialState: AuthFormState = {};
+import { authClient } from "@/lib/auth-client";
+import { getAuthErrorMessage } from "@/lib/auth-errors";
+import { signUpSchema } from "@/lib/validations/auth";
 
 export function SignUpForm() {
-  // useActionState: Server Action'ı çağırır, dönen durumu (hatalar) ve
-  // isteğin sürüp sürmediğini (pending) bize verir.
-  const [state, formAction, pending] = useActionState(signUpAction, initialState);
+  const router = useRouter();
+
+  // İstek /api/auth/sign-up/email adresine gider; böylece Better Auth'un hız
+  // sınırlaması ve sunucu doğrulaması (isim hook'u, e-posta, şifre) devreye girer.
+  async function signUp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+    const raw = {
+      name: getString(formData, "name"),
+      email: getString(formData, "email"),
+      password: getString(formData, "password"),
+    };
+    const values = { name: raw.name, email: raw.email };
+
+    // Tarayıcıdaki kontrol sadece kullanıcıya anında geri bildirim içindir;
+    // asıl doğrulama sunucuda yapılır.
+    const parsed = signUpSchema.safeParse(raw);
+    if (!parsed.success) {
+      return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+    }
+
+    const { error } = await authClient.signUp.email(parsed.data);
+    if (error) {
+      return { error: getAuthErrorMessage(error), values };
+    }
+
+    router.replace("/applications");
+    router.refresh();
+    return {};
+  }
+
+  const [state, formAction, pending] = useActionState(signUp, {});
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>

@@ -76,6 +76,17 @@ model Verification {
   @@map("verification")
 }
 
+// Better Auth hız sınırlaması sayaçları (rateLimit.storage = "database")
+// Not: Better Auth modelleri elle yönetiliyor; `npx auth generate` çalıştırma, şemanın üzerine yazar.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
 // ---------------------------------------------------------------------------
 // Uygulamaya ait modeller
 // (Yukarıdaki User/Session/Account/Verification modelleri Better Auth içindir.)

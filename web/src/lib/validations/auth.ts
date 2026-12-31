@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-// Kayıt ve giriş formlarının sunucu tarafı doğrulama şemaları.
+// Kayıt ve giriş formlarının doğrulama şemaları.
+// Hem tarayıcıda (anında hata göstermek için) hem sunucuda (Better Auth hook'unda) kullanılır.
+
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(2, "Ad en az 2 karakter olmalı.")
+  .max(100, "Ad en fazla 100 karakter olabilir.");
 
 const emailField = z
   .string()
@@ -9,11 +16,7 @@ const emailField = z
   .pipe(z.email("Geçerli bir e-posta adresi girin."));
 
 export const signUpSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Ad en az 2 karakter olmalı.")
-    .max(100, "Ad en fazla 100 karakter olabilir."),
+  name: nameSchema,
   email: emailField,
   password: z
     .string()
@@ -25,6 +28,3 @@ export const signInSchema = z.object({
   email: emailField,
   password: z.string().min(1, "Şifre gerekli."),
 });
-
-export type SignUpInput = z.infer<typeof signUpSchema>;
-export type SignInInput = z.infer<typeof signInSchema>;
